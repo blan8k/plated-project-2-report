@@ -3,9 +3,498 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The CS 3300 Project 2 report for Plated, a pantry tracker, recipe finder, meal planner, and shopping list app.">
   <title>Plated Project 2 Report</title>
+  <link rel="stylesheet" href="report.css">
 </head>
-<body>
-  <main>To be completed. Due December 8 at 11:59PM</main>
+<body id="top">
+  <a class="skip-link" href="#report">Skip to report</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="#top"><span>Plated</span></a>
+      <nav class="site-links" aria-label="Project links">
+        <a href="https://pantry-so6p3igswq-uc.a.run.app/">Live app</a>
+        <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner">GitHub (private)</a>
+        <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/releases/tag/v2.0">v2.0 release</a>
+      </nav>
+    </div>
+  </header>
+  <main class="report-shell" id="report" tabindex="-1">
+    <header class="report-header">
+      <h1 id="report-title">Plated Project 2 Report</h1>
+      <p class="report-meta">CS 3300 · Group 11 · v2.0</p>
+    </header>
+    <aside class="contents">
+      <nav aria-labelledby="contents-title">
+        <h2 id="contents-title">Contents</h2>
+        <ol>
+          <li><a href="#introduction">Introduction and Background</a></li>
+          <li><a href="#technologies">Software Technologies and Tool Rationale</a></li>
+          <li><a href="#requirements">Requirements and MMFs</a></li>
+          <li><a href="#architecture">Architecture and Design</a></li>
+          <li><a href="#design-patterns">Design Patterns</a></li>
+          <li><a href="#ai-workflow">AI-Assisted Implementation and Agentic Workflow</a></li>
+          <li><a href="#testing">Testing Strategy, Execution and AI Tool Analysis</a></li>
+          <li><a href="#deployment">Deployment and Delivery</a></li>
+          <li><a href="#challenges">Challenges and Innovations</a></li>
+          <li><a href="#outcomes">Project Outcomes and Evaluation</a></li>
+          <li><a href="#future-directions">Future Directions</a></li>
+          <li><a href="#team">Team Contributions and Professional Presentation</a></li>
+        </ol>
+      </nav>
+    </aside>
+    <article class="report" aria-labelledby="report-title">
+      <section class="report-section" id="introduction" aria-labelledby="introduction-title">
+        <h2 id="introduction-title">1. Introduction and Background</h2>
+        <p>Plated is a web app for students, home cooks, and people managing groceries on a budget. It helps answer three questions that usually live in separate places: what do I have, what can I cook with it, and what do I still need to buy? The goal was to make those decisions from the same account and inventory, especially when an ingredient is close to expiring.</p>
+        <p>Knowing that milk is available does less than knowing how much is left and when it expires. Plated tracks quantities by batch, uses that information in recipe matching and shopping calculations, and can add checked purchases back to the pantry. The project demonstrates that connection. We did not measure how much food or money users saved.</p>
+        <h3>Scope and project management</h3>
+        <p>Work was split by feature ownership. Saket led pantry inventory and project setup, Andrew led catalog and recommendations, Anubhav led the weekly planner, and Jaemin led shopping and deployment. Shared decisions included ingredient IDs, units, account ownership, and how a recipe or purchased item moves between screens.</p>
+        <p>We organized work around foundation, feature delivery, integration, and release checks. The pantry roadmap gives a concrete example: split the factory, shared contract and database work, CRUD, UI, and later integration into reviewable PRs. Feature branches targeted main. PRs tracked changes and review decisions, while the black-box milestone and release notes recorded verification and outstanding work. The available Project 2 records do not establish formal sprint lengths, a separate task board, or a recurring meeting cadence.</p>
+        <h3>Related work</h3>
+        <p>SuperCook starts with ingredients a person already has and suggests recipes. Plated uses the same ingredient-first entry point, with amounts, batch expiration, and a ranking option to use up soon-to-expire food. AnyList connects a meal calendar to a grocery list by date range.</p>
+      </section>
+
+      <section class="report-section" id="technologies" aria-labelledby="technologies-title">
+        <h2 id="technologies-title">2. Software Technologies and Tool Rationale</h2>
+        <p>A JavaScript stack let us share validation concepts between the client and server and test business rules without mounting the UI. PostgreSQL fit the structured, user-owned data and supported constraints, migrations, and transactions. Cloud Run let us deploy the same container we built in CI, while Firebase Auth handled credentials and identity.</p>
+        <div class="table-scroll" role="region" aria-label="Technologies and tools" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col"><strong>Tool</strong></th>
+                <th scope="col"><strong>Purpose and rationale</strong></th>
+                <th scope="col"><strong>Where used</strong></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><strong>React and Vite</strong></th>
+                <td>Reusable UI components and a fast development/build loop</td>
+                <td>Five views and the production browser bundle</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>Node.js and Express</strong></th>
+                <td>One language across the stack and route-level validation</td>
+                <td>REST APIs, ranking, and shopping workflows</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>PostgreSQL and pg</strong></th>
+                <td>Constraints, transactions, row policies, and pooled connections</td>
+                <td>Local DB and Cloud SQL persistence</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>Firebase Auth and Admin</strong></th>
+                <td>Managed email/password sign-in and server-side token verification</td>
+                <td>React sign-in, protected Express APIs, local Auth emulator</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>Git and GitHub Actions</strong></th>
+                <td>Review branches and run repeatable build, test, and deploy checks</td>
+                <td>PRs to main, CI PostgreSQL and Chromium</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>Docker, Cloud Run, Artifact Registry</strong></th>
+                <td>Build once and run the same image for deployment and migrations</td>
+                <td>Container registry, migration job, and hosted app</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>Secret Manager and WIF</strong></th>
+                <td>Store secrets and authenticate deployments without a service-account key</td>
+                <td>Runtime configuration and GitHub-to-GCP deployment</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>node:test and Playwright</strong></th>
+                <td>Exercise business rules and full browser journeys</td>
+                <td>Date boundaries, APIs, accounts, and shopping export</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>TheMealDB and OpenAI API</strong></th>
+                <td>Recipe lookup and optional generated recipes or explanations</td>
+                <td>Dish lookup and recommendations</td>
+              </tr>
+              <tr>
+                <th scope="row"><strong>Codex, Claude Code, and Copilot</strong></th>
+                <td>Agentic implementation, test design, and coding assistance</td>
+                <td>Factory and QC runs. Copilot is listed in the presentation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>AI use and lessons from Project 1</h3>
+        <p>The LocalLens plan called for using AI to explore APIs, debug, and draft tests, with human review before integration. For Plated we applied that idea more explicitly: the pantry Factory run had a bounded task, a human plan approval, deterministic date cases, and a PR review checkpoint. Its recorded run passed 25 of 25 tests. That count is from the Factory workflow, not the release-wide test total.</p>
+        <p>Claude Code took requirements and module docs as black-box inputs. Codex supplemented those cases and used the implementation to design white-box tests. One full-array assertion exposed duplicate tags for “Quick” and “quick” (QC-001), which the team reproduced and fixed. The presentation also lists GitHub Copilot. The documented white-box cases used in the comparison are attributed to Codex. OpenAI in the app served a separate purpose: optional generation and short ranking explanations.</p>
+      </section>
+
+      <section class="report-section" id="requirements" aria-labelledby="requirements-title">
+        <h2 id="requirements-title">3. Requirements and MMFs</h2>
+        <h3>Functional and non-functional requirements</h3>
+        <ul>
+          <li>Manage quantity and expiration by pantry batch, find and save recipes, rank against usable stock, schedule meals by day and slot, and generate and export a purchase list.</li>
+          <li>Persist personal data across sessions. Authenticate private requests and isolate records by account. Reject invalid quantities, units, and calendar dates.</li>
+          <li>Keep core views usable on laptop and phone. Reproduce calendar-day and unit edge cases in automated tests. Verify database readiness before serving a new deployment.</li>
+          <li>Preserve consistency when exporting a shopping list. A stale list version must fail cleanly, and a repeated export must not add purchased stock twice.</li>
+        </ul>
+        <h3>MMF 1 · Pantry Inventory and Expiration Tracking</h3>
+        <p><strong>User story.</strong> As a home cook, I want to record and find pantry batches so I can see what to use next.</p>
+        <p><strong>Acceptance met.</strong> Add, edit, and delete persisted batches with a name, quantity, unit, and optional date. Search by name, filter by unit or expiration status, and sort by name, added order, or soonest expiration. Label dates before today expired, today through day +3 expiring soon, later dates fresh, and missing dates unknown.</p>
+        <p><strong>Scope remaining.</strong> Categories, quantity sorting and filtering, sorting by unit, and exact expiration date or date-range filtering.</p>
+        <h3>MMF 2 · Recipe Catalog</h3>
+        <p><strong>User story.</strong> As a cook, I want to browse, filter, and save dishes, including an imported dish I look up by name.</p>
+        <p><strong>Acceptance met.</strong> Browse a 12-recipe starter catalog, filter by cooking time, cuisine, tags, and dietary labels, bookmark recipes, and import TheMealDB dishes into a private catalog.</p>
+        <p><strong>Scope remaining.</strong> Dedicated pescatarian and high-protein filters and saving OpenAI-generated dishes. Imported times and quantities have gaps because upstream measures and timing are incomplete.</p>
+        <h3>MMF 3 · What can I cook?</h3>
+        <p><strong>User story.</strong> As a cook with food to use up, I want actionable suggestions and gaps so I can decide whether to cook now or shop.</p>
+        <p><strong>Acceptance met.</strong> Compare recipe demand with usable stock in compatible units, ignore expired batches, and show missing quantities. Offer fewest missing, use expiring food first, and quickest rankings. Show explanations and let the user explicitly send missing items to shopping.</p>
+        <p><strong>Scope remaining.</strong> The hosted release used local explanations and TheMealDB lookup. OpenAI-backed explanations and generation require server configuration. Recipe dietary labels provide filters. Saved allergy rules, nutrient targets, and recommendations learned from previous meals were outside the release.</p>
+        <h3>MMF 4 · Weekly Meal Planning and Reservations</h3>
+        <p><strong>User story.</strong> As someone planning meals for the week, I want to schedule dishes and know whether I have enough stock to cook them.</p>
+        <p><strong>Acceptance met.</strong> Add and remove recipes in breakfast, lunch, and dinner slots on a seven-day calendar, set servings when scheduling, and reload saved meals by account and week, including past weeks.</p>
+        <p><strong>Criteria not done in v2.0.</strong> Move meals directly, reserve ingredients across meals, show stock-shortage warnings, and mark a meal cooked to deduct stock and release reservations atomically.</p>
+        <h3>MMF 5 · Automatically Generated Shopping List</h3>
+        <p><strong>User story.</strong> As a shopper, I want a list that accounts for what I already own and can update my pantry after shopping.</p>
+        <p><strong>Acceptance met.</strong> Generate from selected recipes and servings, combine compatible units, and subtract usable pantry stock once across the selected meals. Edit quantities, restore calculated amounts, check off purchases, download CSV, and export purchased quantities to the pantry. Version checks protect against stale or repeated exports.</p>
+        <p><strong>Criteria not done in v2.0.</strong> Automatically generate from calendar slots. Users reselect dishes in “Generate from weekly ingredients.” Regenerating replaces the current list, including manual edits and checkoffs.</p>
+      </section>
+
+      <section class="report-section" id="architecture" aria-labelledby="architecture-title">
+        <h2 id="architecture-title">4. Architecture and Design</h2>
+        <h3>Application architecture</h3>
+        <figure id="figure-1">
+          <a href="assets/system-architecture.png">
+            <img src="assets/system-architecture.png" width="1400" height="570" loading="lazy" alt="The React browser authenticates through Firebase and calls Express, which connects to recipe providers and PostgreSQL with row-level security.">
+          </a>
+          <figcaption>Figure 1. System boundaries and dependencies in Plated v2.0. RLS means row-level security.</figcaption>
+        </figure>
+        <p>The browser handles forms, navigation, and display. Express owns input validation, expiration status, recipe matching, and shopping calculations. The Firebase client obtains an ID token that the browser sends to the API. Express verifies it before opening data operations in a user-scoped database context. PostgreSQL stores user data and applies row-level policies. The starter catalog ships with the application.</p>
+        <p>Two alternatives were keeping pantry data in browser localStorage or persisting it in the backend. PostgreSQL supports signed-in access across sessions and transactions spanning shopping and pantry, at the cost of schema and migration management. Serving React and the API from one container simplifies same-origin requests and deployment. Separate services could scale independently and would add deployment and cross-origin configuration.</p>
+        <p>We chose explicit unit conversion at the input boundary. Matching and shopping use g, mL, and each with shared ingredient IDs. This makes compatible quantities comparable, while packaging and density (a gallon of milk or cups of flour, for example) require conversion or estimates. A dozen eggs can be entered as 12 each. Free-form units would reduce entry friction but make reliable aggregation harder.</p>
+        <h3>Google Cloud deployment</h3>
+        <figure id="figure-2">
+          <a href="assets/cloud-deployment.png">
+            <img src="assets/cloud-deployment.png" width="1400" height="610" loading="lazy" alt="GitHub Actions uses Workload Identity Federation, pushes the Docker image to Artifact Registry, then runs Cloud Run migrations before updating the service. Both use Cloud SQL and Secret Manager.">
+          </a>
+          <figcaption>Figure 2. GitHub-to-Google Cloud delivery path and runtime dependencies. Both the job and service use the Cloud SQL connection and database secret.</figcaption>
+        </figure>
+        <p>The deploy workflow normally follows successful CI on main and can also run manually from main. Workload Identity Federation exchanges GitHub identity for short-lived deploy credentials. GitHub Actions builds and pushes a Docker image tagged with the Git SHA to Artifact Registry. The deploy script waits for the Cloud Run migration job to succeed, then updates the service. The service startup probe checks /api/ready before it receives traffic.</p>
+        <p>Cloud Run exposes the sign-in page over HTTPS. Firebase authentication gates private data at the API. Runtime credentials and optional OpenAI credentials come from Secret Manager, while the migration job and app connect to Cloud SQL through the configured instance connection. A single container simplifies operation for the team, and a separate migration job prevents every service replica from racing to apply migrations at startup.</p>
+        <h3>UML sequence · Add a pantry batch</h3>
+        <figure id="figure-3">
+          <a href="assets/pantry-sequence.png">
+            <img src="assets/pantry-sequence.png" width="1400" height="725" loading="lazy" alt="A cook submits a batch in React. Express verifies and validates the request, the user-scoped pool commits the new batch to Cloud SQL, and the UI receives HTTP 201.">
+          </a>
+          <figcaption>Figure 3. Successful pantry creation from UI submission to the committed record. Dashed arrows show returns.</figcaption>
+        </figure>
+        <p>The router validates input before calling PostgreSQL. The user pool wraps the parameterized INSERT in a transaction and sets the Firebase UID in the database session for that transaction. The router returns HTTP 201 with the resulting item and its expiration status. The UI then publishes a pantry change and refreshes. Invalid item input returns HTTP 400 before the write.</p>
+        <p>We store expiration as a calendar date and format date results as YYYY-MM-DD at the API. Compared with representing expiration as a timestamp, the date-only contract avoids an unintended day shift when serializing a JavaScript Date. Server expiration status is also shared across pantry and recommendations. The app does not configure a separate calendar time zone for each account.</p>
+      </section>
+
+      <section class="report-section" id="design-patterns" aria-labelledby="design-patterns-title">
+        <h2 id="design-patterns-title">5. Design Patterns</h2>
+        <p>The class diagrams show participants and dependencies. JavaScript implements them as modules, functions, plain objects, and React components.</p>
+        <h3>Factory Method · Pantry item creation</h3>
+        <figure id="figure-4">
+          <a href="assets/factory-pattern.png">
+            <img src="assets/factory-pattern.png" width="1400" height="360" loading="lazy" alt="The pantry router calls the pantry contract, which configures the pantry item factory to validate and construct inventory items.">
+          </a>
+          <figcaption>Figure 4. The pantry contract configures the factory and the router delegates item construction through that contract.</figcaption>
+        </figure>
+        <p><strong>Problem and choice.</strong> Pantry input reaches a shared database, so item creation needs one definition of a valid ingredient ID, name, quantity, unit, and date. A configured factory returns a creator function that enforces those rules. The API supplies its ID and unit conventions, then normalizes quantities for storage.</p>
+        <pre tabindex="0"><code>const validateItem = createPantryItemFactory({
+  supportedUnits,
+  validateIngredientId: (id) =&gt; typeof id === &#x27;string&#x27; &amp;&amp; /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id),
+});
+
+function createInventoryItem(input) {
+  const item = validateItem(input);
+  return { ...item, ...convertIngredientAmount(item.quantity, item.unit) };
+}</code></pre>
+        <p><strong>Impact.</strong> Create and update share construction logic, and tests can inject a unit policy or date. The explicit contract introduces another layer to trace and requires keeping API and database constraints aligned. This is a JavaScript factory function implementation of the pattern without subclass-specific products.</p>
+        <p class="section-links"><a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/src/pantry-contract.js">Pantry contract</a> · <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/src/pantry-item.js">Pantry item factory</a></p>
+        <h3>Strategy · Recipe ranking</h3>
+        <figure id="figure-5">
+          <a href="assets/strategy-pattern.png">
+            <img src="assets/strategy-pattern.png" width="1400" height="386" loading="lazy" alt="The recipe matching context chooses a registered comparator for fewest missing ingredients, expiring ingredients first, or quickest cooking time.">
+          </a>
+          <figcaption>Figure 5. The ranking context resolves and applies a strategy object. The three registered algorithms share a comparator contract.</figcaption>
+        </figure>
+        <p><strong>Problem and choice.</strong> A recipe can be a good match because it needs little shopping, uses food that expires soon, or cooks quickly. The Strategy pattern lets the service compute ingredient matches once and apply the selected comparator to those same results.</p>
+        <pre tabindex="0"><code>const ranked = catalog.all()
+  .map((recipe) =&gt; matchRecipe(recipe, pantry))
+  .filter((result) =&gt; maxMissingCount === null || result.missing.length &lt;= maxMissingCount)
+  .sort((a, b) =&gt; rankingStrategy.compare(a, b) || compareRecipes(a.recipe, b.recipe));</code></pre>
+        <p><strong>Impact.</strong> Adding an ordering rule does not require rewriting pantry math. Comparators can be tested against the same fixtures, and title/ID tie-breaks keep output stable. Results still depend on input quality, such as imported dishes with unknown times under the quickest strategy.</p>
+        <p class="section-links"><a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/src/what-can-i-cook.js">Recipe matching</a> · <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/src/ranking-strategies.js">Ranking strategies</a></p>
+        <h3>Observer · Pantry changes across views</h3>
+        <figure id="figure-6">
+          <a href="assets/observer-pattern.png">
+            <img src="assets/observer-pattern.png" width="1400" height="393" loading="lazy" alt="Shopping List and Pantry publish pantry-changed through window. Pantry and What Can I Cook subscribe to refresh their data.">
+          </a>
+          <figcaption>Figure 6. Pantry and ShoppingList publish through window. Pantry and WhatCanICook each observe the changes they need.</figcaption>
+        </figure>
+        <p><strong>Problem and choice.</strong> A pantry mutation, successful shopping export, or midnight rollover can make several views stale. The browser’s EventTarget lets publishers emit a pantry-changed event without importing or coordinating every subscriber. Pantry reloads its API response. WhatCanICook clears stale recommendations and cancels the current ranking request.</p>
+        <pre tabindex="0"><code>  if (action === &#x27;export&#x27;) window.dispatchEvent(new Event(&#x27;pantry-changed&#x27;));
+
+  window.addEventListener(&#x27;pantry-changed&#x27;, pantryChanged);
+  return () =&gt; {
+    window.removeEventListener(&#x27;pantry-changed&#x27;, pantryChanged);
+    rankingRequest.current?.abort();
+  };</code></pre>
+        <p><strong>Impact.</strong> Views can react independently, and React effect cleanup prevents duplicate listeners after remounts. String-based events are harder to trace than direct calls, and these events are scoped to the current browser tab. Views still rely on the API for authoritative state.</p>
+        <p class="section-links"><a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/web/src/ShoppingList.jsx">Shopping list publisher</a> · <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/web/src/Pantry.jsx">Pantry observer</a> · <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/web/src/WhatCanICook.jsx">Recommendation observer</a></p>
+      </section>
+
+      <section class="report-section" id="ai-workflow" aria-labelledby="ai-workflow-title">
+        <h2 id="ai-workflow-title">6. AI-Assisted Implementation and Agentic Workflow</h2>
+        <p>We used AI tools to implement recipe searching and tests. For recipe searching, our prompt was &quot;For recipe generation, can we use an API with lots of recipes stored?&quot; Claude compared three APIs and recommended TheMealDB because it didn&#x27;t require an API key. It then implemented recipe searching, ingredient matching, UI updates, and nine tests using saved API responses. We chose to use TheMealDB but kept the already implemented OpenAI  in case we ever added a key for it in the future. By hand, we resolved a merge conflict with a teammate&#x27;s redesign and reviewed a bug fix involving ingredient serving amounts.</p>
+        <p>For testing, our prompt was &quot;In a new branch for a new PR implement: Test ranking, filters, and the recipe generation flow.&quot; Claude created randomized pantry tests for ranking strategies, filter comparisons, and end-to-end tests covering the recipe generation process. Through these tests, we found two bugs involving expiry-date tie-breaking and incompatible ingredient units which the AI fixed. When CI failed on Node 22 despite passing locally on Node 24, we provided the error logs to Claude, which reproduced the error and fixed the issue. We reviewed the test results and provided the CI logs to guide the debugging process.</p>
+        <p>Over 18 days, from November 15 to December 2, our four-person team completed 48 pulls requests and released version 2.0. The project includes approximately 2,700 lines of backend code, 1,800 lines of frontend code, and 4,200 lines of tests. AI helped improve quality by identifying several defects during development. Codex caught duplicate tags through white-box testing, while Claude Code tests uncovered a &#x27;NaN&#x27; ranking tie-break issue and incompatible units in generated recipes. We also caught an issue where expired foo was incorrectly included in shopping list recommendations. While AI helped us in this regard, it also created defects as well. For instance, it created a branch that tracked &#x27;main&#x27; and sent an unreviewed refactor directly to it, a default setting that caused a test to fail, and a timeout test that Node 22 cancelled. All three issues were identified and fixed by AI. Most features required on initial prompt with one or two clarifying responses. When problems did occur, we provided additional information, such as CI error logs, and used follow-up prompts to guide fixes. We also resolved merge conflicts between AI-generated pull requests across three files, deciding wording and naming conventions. We estimate that AI saved us around 40-60 total hours across the project. This estimate is based on the time saved through faster implementation, test generation, and debugging.</p>
+        <p>We used Codex with Node.js to implement a Pantry Item Factory with input validation and expiration detection. Codex inspected the project, proposed an implementation plan, and waited for human approval before writing the code and tests. After implementation, we ran npm test and manually reviewed the results. The final implementation passed all 25 tests with zero failures or skipped tests. Human oversight included defining the expected behavior, approving the plan, and checking important edge cases. Especially the three-day expiration boundary, leap days, and year changes.</p>
+        <p>AI helped with well-defined tasks that had clear, testable results. It helped write code based on written requirements, generated edge-case tests, and reproduced CI failures. These tasks could be checked on whether the AI&#x27;s output was correct. What AI failed was coordinating work done among us. For example, two AI-generated pull requests were renamed and redesigned to the same section, causing merge conflicts. AI also could not make product decisions for us, such as deciding whether saved recipes should be shared between users. To verify AI-generated code before accepting it, we followed several steps. For larger tasks, a person first reviewed and approved the AI&#x27;s implementation plan. The AI then ran tests and reported what passed, failed, or remained unchecked. A team member also tested the feature locally in the browser. Each change would go through a pull request, where CI ran unit, integration, and browser tests and check the production container. Finally, a teammate reviewed the pull request. Our repository rules also prevent merging without approval to pull requests and passing the CI checks.</p>
+        <p class="section-links"><a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/docs/agentic-workflow-report.md">Agentic AI Workflow Report</a></p>
+      </section>
+
+      <section class="report-section" id="testing" aria-labelledby="testing-title">
+        <h2 id="testing-title">7. Testing Strategy, Execution and AI Tool Analysis</h2>
+        <p>Our testing strategy included unit, integration, system, contract, and deployment testing using both black-box and white-box methods. We used Node.js test runner for unit tests covering validation, data boundaries, unit conversions, and ranking strategies. Property-based tests checked 150 randomized pantries and 300 filter combinations. Black-box contract tests checked behavior against documented requirements without examining the code. Integration tests used Node.js and PostgreSQL to verify API interactions, while system tests used Playwright and the Firebase Auth Emulator to test the application in a real browser. Finally, Docker and curl in CI verified that the production container started correctly. To ensure we had reliable results, we used fake external API responses, dates, separate database schemas for each test, and saved random seeds so failures could be reproduced.</p>
+        <div class="table-scroll" role="region" aria-label="Representative test cases" tabindex="0">
+          <table class="wide-table">
+            <thead>
+              <tr>
+                <th scope="col"><strong>#</strong></th>
+                <th scope="col"><strong>Type</strong></th>
+                <th scope="col"><strong>Action or input</strong></th>
+                <th scope="col"><strong>Expected</strong></th>
+                <th scope="col"><strong>Actual</strong></th>
+                <th scope="col"><strong>P/F</strong></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">T1</th>
+                <td>Black-box</td>
+                <td>Create rice with 0 g and no date.</td>
+                <td>Accept zero; date is null.</td>
+                <td>Accepted; null returned.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">T2</th>
+                <td>Black-box</td>
+                <td>Today is Feb 27, 2028. Check Mar 1 and Mar 2.</td>
+                <td>Day 3 is expiring-soon; day 4 is fresh.</td>
+                <td>expiring-soon, then fresh.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">T3</th>
+                <td>Black-box</td>
+                <td>0.5 kg + 250 g + 100,000 mg flour.</td>
+                <td>850 g.</td>
+                <td>850 g.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">T7</th>
+                <td>Black-box</td>
+                <td>Omelet needs eggs and 30 g spinach; stock 6 eggs, 0 g spinach.</td>
+                <td>Only spinach missing; coverage 0.5.</td>
+                <td>Spinach 30 g missing; 0.5.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">S2</th>
+                <td>Black-box (AI)</td>
+                <td>101 recipes; page sizes 0, 1, 100, 101.</td>
+                <td>Reject 0 and 101.</td>
+                <td>Both threw TypeError.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">W1</th>
+                <td>White-box (AI)</td>
+                <td>Recipe with tags &quot;Quick&quot; and &quot;quick&quot;.</td>
+                <td>One tag &quot;quick&quot;.</td>
+                <td>Two copies of &quot;quick&quot; (QC-001).</td>
+                <td><strong>F</strong>, then fixed</td>
+              </tr>
+              <tr>
+                <th scope="row">W2</th>
+                <td>White-box (AI)</td>
+                <td>Rank two recipes that both use no expiring food.</td>
+                <td>Fall through to the next tie-break.</td>
+                <td>NaN stopped the comparison.</td>
+                <td><strong>F</strong>, then fixed</td>
+              </tr>
+              <tr>
+                <th scope="row">I1</th>
+                <td>Integration</td>
+                <td>Alice adds a recipe to her catalog; Bob requests it.</td>
+                <td>Bob gets 404 and cannot delete it.</td>
+                <td>404 for both.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">I2</th>
+                <td>Integration</td>
+                <td>Pantry has expired milk; add a recipe needing milk to shopping.</td>
+                <td>Milk is on the list.</td>
+                <td>30 mL milk listed.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">I3</th>
+                <td>Integration</td>
+                <td>TheMealDB measure &quot;1/2 cup&quot;, &quot;3 cloves&quot;, &quot;to serve&quot;.</td>
+                <td>120 mL; 3 each; 1 each optional.</td>
+                <td>As expected.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">E1</th>
+                <td>System</td>
+                <td>Add two pantry items in a row in the browser.</td>
+                <td>Form stays open; focus returns to Ingredient ID.</td>
+                <td>As expected.</td>
+                <td>P</td>
+              </tr>
+              <tr>
+                <th scope="row">E2</th>
+                <td>System</td>
+                <td>Send a recipe to shopping while the list version is stale.</td>
+                <td>One retry; versions posted are 1 then 2.</td>
+                <td>[1, 2].</td>
+                <td>P</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>We tested representative black-box, white-box, integration, and system scenarios. Most tests passed, including zero-quantity pantry items, expiration-date boundaries, unit conversions, recipe matching, account isolation, and browser interactions. Two white-box tests exposed defects and were fixed afterward. The unit and integration suite contained 207 tests across 31 files, with 204 passing and 3 failings. The browser end-to-end suite passed all 14 tests across 9 files with zero failures. For code coverage for the unit and integration suite, it was 97.17% for lines, 93.22% for branches, and 95.15% for functions. The lowest coverage was in auth.js because the production Firebase verification path was replaced with an injected verifier during testing.</p>
+        <p>We used Claude Code and Codex for black-box and white-box testing. For black-box testing, Claude Code used only the README and module documentation to generate 33 test cases based on documented requirements. Codex selected and ran nine existing cases and created three more contract tests. We also used Claude Code with Playwright to create browser tests and test the running application. For white-box testing, Codex generated ten unit tests and two integration tests targeting internal code branches. One test caught the duplicate recipe tag defect. Claude Code also generated property-based tests using randomized pantry data and a separate implementation of the filter rules which caught the &#x27;NaN&#x27; ranking tie-break defect.</p>
+        <p>Traditional testing produced 9 black-box and 18 white-box test cases, while AI-assisted testing produced 36 black-box and 12 white-box cases. This shows that AI generated four times as many black-box cases. Traditional tests found no defects, while AI-assisted testing found one confirmed defect (QC-001) that all 18 traditional tests missed. Later, AI-generated property tests uncovered two additional defects involving &#x27;NaN&#x27; ranking tie-breaks and unchecked ingredient units. In terms of coverage, traditional testing initially achieved 95.42% line coverage and 88.64% branch coverage. The combined AI-assisted suite reached 100% for both measurements on the moules available at that time. By v2.0, the expanded suite contained 207 unit and integration tests, achieving 97.17% line coverage and 93.22% branch coverage. AI was also better at finding unusual edge cases, such as mixed-case tags, invalid page sizes, optional ingredients, and randomized pantry combinations. Ai generated more test cases in fewer interactions and sometimes produced entire test suites alongside new features. Traditional tests were easier to diagnose, while some AI-generated tests duplicated existing checks or required corrections, such as a timeout test that failed under CI&#x27;s Node 22.</p>
+        <p class="section-links"><a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/docs/project2-blackbox-comparison.md">Black-box testing and comparison report</a></p>
+      </section>
+
+      <section class="report-section" id="deployment" aria-labelledby="deployment-title">
+        <h2 id="deployment-title">8. Deployment and Delivery</h2>
+        <p>We put the React app and the Express API in the same Docker image, so we only have one thing to deploy when we change either one. Cloud Run serves both, and Cloud SQL keeps the PostgreSQL data. Anyone can open Plated, then once you sign in with Firebase, you can see your own pantry, meals, and shopping list.</p>
+        <p>When we merge a change into main, GitHub Actions runs our Node tests against PostgreSQL, builds the React app, and runs our Playwright tests in Chromium. Once those checks pass, we build the Docker image and push it to Artifact Registry. We use that same image to run the database migrations first. If a migration fails, we stop there and the previous version keeps serving the app.</p>
+        <p>We keep settings like the project ID and region in GitHub, and Cloud Run gets the database connection string from Secret Manager through the DATABASE_URL environment variable. GitHub uses a short-lived credential for each deployment, so we don’t have to keep a Google Cloud key in the repo.</p>
+        <figure id="figure-7">
+          <a href="assets/docker-pipeline.png">
+            <img src="assets/docker-pipeline.png" width="2400" height="704" loading="lazy" alt="GitHub Actions builds a Docker image and pushes it to Artifact Registry. Cloud Run uses that same image for the migration job and the web service.">
+          </a>
+          <figcaption>Figure 7. We use the same Docker image to update the database and run Plated. Cloud Run starts the new version once the database update succeeds.</figcaption>
+        </figure>
+        <p>We ran two Playwright tests against the app on Cloud Run and both passed. One of the things we checked was what happens if you send the same purchase to the pantry twice, since it’s easy to click again when the page takes a second. We checked the pantry after the retry and the quantity stayed the same.</p>
+        <p>The release, code samples on GitHub, and supporting documents require access to the project repository.</p>
+        <p class="section-links"><a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/docs/deployment.md">Deployment guide</a> · <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/Dockerfile">Dockerfile</a> · <a href="https://github.com/blan8k/Smart-Pantry-Meal-Planner/blob/v2.0/docs/release-notes.md">Release notes</a></p>
+      </section>
+
+      <section class="report-section" id="challenges" aria-labelledby="challenges-title">
+        <h2 id="challenges-title">9. Challenges and Innovations</h2>
+        <p>Below are 3 challenges / bugs we encountered during the project:</p>
+        <p><strong>(1) Counting the same rice twice.</strong> Say you have 300 g of rice and you pick two recipes that each need 200 g. If we check them one at a time, it looks like you can make both, even though you’re 100 g short. We add up what the recipes need first, convert amounts to the same unit, then subtract what you have in the pantry once. That gives you a shopping list with 100 g of rice on it. We also skip expired batches, so that old bag in the back of the pantry doesn’t throw off the math.</p>
+        <p><strong>(2) Two spellings of the same tag.</strong> All 18 of our original white-box tests passed. Then one of the 12 Codex tests gave a recipe the tags “Quick” and “quick.” We expected to get one tag back and we got “quick” twice. We tried the same input on main, saw the same thing, and fixed it by making the tags lowercase before we removed duplicates. What helped here was checking the whole list. If we’d only checked whether it contained “quick,” the test would’ve passed with the bug still there.</p>
+        <p><strong>(3) Clicking export twice.</strong> Once you check off the groceries you bought, you can send them straight to your pantry. The tricky part was making sure a second click couldn’t add a second bag of rice. We give the shopping list a version number, and when you export, we add the groceries to the pantry and take them off the list in one database transaction. If either step fails, both changes roll back. If the first click goes through and the second one sends the old version number, the server rejects it.</p>
+      </section>
+
+      <section class="report-section" id="outcomes" aria-labelledby="outcomes-title">
+        <h2 id="outcomes-title">10. Project Outcomes and Evaluation</h2>
+        <div class="table-scroll" role="region" aria-label="Release outcomes" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col"><strong>Feature or goal</strong></th>
+                <th scope="col"><strong>v2.0 status</strong></th>
+                <th scope="col"><strong>What we could do at release</strong></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1. Pantry inventory</th>
+                <td>Partial</td>
+                <td>Track separate batches and flag food that expires in the next three days. We still need a filter for an exact date or date range.</td>
+              </tr>
+              <tr>
+                <th scope="row">2. Recipe catalog</th>
+                <td>Mostly Met</td>
+                <td>Browse 12 starter recipes and save dishes from TheMealDB. We left out the high-protein and pescatarian filters.</td>
+              </tr>
+              <tr>
+                <th scope="row">3. What can I cook?</th>
+                <td>Partial</td>
+                <td>Rank dishes by what’s missing, what expires soon, or cooking time. Imported dishes with unknown times can show up first in the quickest list.</td>
+              </tr>
+              <tr>
+                <th scope="row">4. Weekly meal planner</th>
+                <td>Mostly Met</td>
+                <td>Save meals and servings in a seven-day calendar. Two meals can still count on the same eggs because the planner doesn’t reserve ingredients.</td>
+              </tr>
+              <tr>
+                <th scope="row">5. Shopping list</th>
+                <td>Partial</td>
+                <td>Combine ingredients across recipes and add checked purchases back to the pantry. You still have to pick your planned meals again to build the list.</td>
+              </tr>
+              <tr>
+                <th scope="row">Keep each person’s food and plans private</th>
+                <td>Met</td>
+                <td>We saved data by account and tested that a second user couldn’t read or delete a recipe the first user imported.</td>
+              </tr>
+              <tr>
+                <th scope="row">Waste less food and spend less on groceries</th>
+                <td>Unmeasured</td>
+                <td>We can show someone what to use first and how much to buy. We didn’t track what people threw away or spent at the store.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The part that worked best was going from “what do I have?” to “what do I need?” In one test we gave the pantry six eggs and no spinach, picked an omelet that needed both, and the app put just the missing 30 g of spinach on the list. Planning a whole week still takes extra work. You can fill out the calendar on Sunday, then you have to choose those same meals again when you’re ready to shop.</p>
+        <p>AI helped most when we could say exactly what a good result looked like. We approved the plan for the pantry item factory, then ran all 25 tests for that task. The duplicate-tag test also caught a bug our 18 original white-box cases missed. Across the broader test run, 14 of 14 browser tests passed, while 3 of 207 unit and integration tests failed, so we still had things to check after the browser tests looked good.</p>
+      </section>
+
+      <section class="report-section" id="future-directions" aria-labelledby="future-directions-title">
+        <h2 id="future-directions-title">11. Future Directions</h2>
+        <p>The first thing we’d change is how the calendar talks to the shopping list. If I’ve already picked dinner for Monday and Tuesday, choosing both meals again at the store is the last thing I want to do. We’d have the list read the recipes and servings straight from that week’s calendar. Say I have six eggs and each dinner needs four. The planner should show me I’m two eggs short, and if I cancel Tuesday’s dinner, those two eggs should come off the list.</p>
+        <p>We’d also fix how we handle missing cook times. TheMealDB gives us recipes without a time, and right now one of those dishes can end up at the top when you sort by quickest. We’d label it “time unknown” and put it below the recipes we can actually compare. To see whether the app helps with waste, we’d have a few students track what they throw out and what they spend for a week before using Plated, then keep the same log for a week with it. That would give us a first comparison, even if a busy week or eating out changes the numbers.</p>
+        <p>For our next round of AI testing, we’d write down the result we expect before we give the tool any code. We could give Claude the six-egg example as a user story, ask Codex to look for places where moving or canceling a meal could break the count, then run both sets of tests against the same week. We’d track how long we spend writing, reviewing, and fixing the tests. That would tell us whether we actually saved time and which cases we’d want to keep.</p>
+      </section>
+
+      <section class="report-section" id="team" aria-labelledby="team-title">
+        <h2 id="team-title">12. Team Contributions and Professional Presentation</h2>
+        <div class="table-scroll" role="region" aria-label="Team contributions" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col"><strong>Team member</strong></th>
+                <th scope="col"><strong>Main contributions</strong></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Saket Bellala</th>
+                <td>Set up the pantry database and API, built the pantry screen, and added sorting, filters, and expiration labels. His pantry factory also gave us a concrete example for the agentic workflow report.</td>
+              </tr>
+              <tr>
+                <th scope="row">Andrew Lin</th>
+                <td>Built the recipe catalog and the “What can I cook?” rankings. He connected TheMealDB so people could look up a dish, save it to their own catalog, and send missing ingredients to shopping.</td>
+              </tr>
+              <tr>
+                <th scope="row">Anubhav Parida</th>
+                <td>Built the weekly meal calendar and the storage for dated meal slots. He also put together the Project 2 black-box testing and comparison report.</td>
+              </tr>
+              <tr>
+                <th scope="row">Jaemin Cheong</th>
+                <td>Built the shopping list, CSV download, and export back to the pantry. He also set up the browser checks and Google Cloud deployment and worked on keeping each account’s data separate.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </article>
+    <footer class="site-footer">
+      <a href="#top">Back to top</a>
+    </footer>
+  </main>
 </body>
 </html>
